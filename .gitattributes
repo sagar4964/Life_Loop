@@ -1,9 +1,27 @@
-# GitHub Linguist configuration
-# Vendor platform wrapper directories so repository language statistics display 100% Dart
+# GitHub Linguist Overrides
+# Vendor all non-Dart platform code so repository language statistics display 100% Dart
 
-android/** linguist-vendored
-ios/** linguist-vendored
-macos/** linguist-vendored
-linux/** linguist-vendored
-windows/** linguist-vendored
-web/** linguist-vendored
+# Directory overrides
+android/** linguist-vendored=true
+ios/** linguist-vendored=true
+macos/** linguist-vendored=true
+linux/** linguist-vendored=true
+windows/** linguist-vendored=true
+web/** linguist-vendored=true
+
+# Extension overrides
+*.html linguist-vendored=true
+*.css linguist-vendored=true
+*.js linguist-vendored=true
+*.cc linguist-vendored=true
+*.cpp linguist-vendored=true
+*.c linguist-vendored=true
+*.h linguist-vendored=true
+*.hpp linguist-vendored=true
+*.cmake linguist-vendored=true
+*.kt linguist-vendored=true
+*.java linguist-vendored=true
+*.swift linguist-vendored=true
+*.plist linguist-vendored=true
+*.properties linguist-vendored=true
+*.kts linguist-vendored=true
