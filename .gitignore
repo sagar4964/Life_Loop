@@ -47,4 +47,6 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+# Generated Android build output
 /android/build/
+/android/local.properties

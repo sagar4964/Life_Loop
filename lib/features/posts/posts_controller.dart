@@ -1,265 +1,200 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Characters;
 
-import 'data/post_storage.dart';
-import 'models/post.dart';
+import 'post.dart';
+import 'post_store.dart';
 
-/// US09 / US12 / US13 / US14 logic, separated from the screens.
-/// Single-device prototype; this class does not authenticate users.
+class PostFailure implements Exception {
+  const PostFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 class PostsController extends ChangeNotifier {
-  PostsController({
-    required this.storage,
-    required this.currentUser,
-    DateTime Function()? clock,
-    String Function()? newId,
-  }) : _clock = clock ?? DateTime.now,
-       _newId = newId ?? _randomId;
-
-  static const maxBodyLength = 2000;
-  static const maxTitleLength = 100;
-  static const maxLocationLength = 100;
-  static const maxCommentLength = 500;
-  final PostStorage storage;
+  PostsController({required this.store, required this.currentUser});
+  final PostStore store;
   final PostAuthor currentUser;
-  final DateTime Function() _clock;
-  final String Function() _newId;
-  List<CommunityPost> _posts = [];
-  Future<void>? _tail;
-  bool _disposed = false;
-  bool _loaded = false;
-  bool isLoading = true;
-  bool isSaving = false;
-  String? loadError;
+  List<Post> _posts = [];
+  bool _saving = false;
+  final Set<String> _pendingLikes = {};
 
-  List<CommunityPost> get posts => List.unmodifiable(_posts);
-  bool get isReady => _loaded && !isLoading && loadError == null;
+  bool get saving => _saving || _pendingLikes.isNotEmpty;
+  bool isLiking(String id) => _pendingLikes.contains(id);
+  List<Post> get posts => List.unmodifiable(_posts);
+  Post byId(String id) => _posts.firstWhere((post) => post.id == id);
 
-  CommunityPost? findPost(String id) {
-    for (final post in _posts) {
-      if (post.id == id) return post;
-    }
-    return null;
+  Future<void> initialize({bool includeSamples = false}) async {
+    final saved = await store.read();
+    _posts = saved ?? (includeSamples ? samplePosts() : []);
+    _posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (saved == null) await store.write(_posts);
+    notifyListeners();
   }
 
-  Future<void> load() => _serial(() async {
-    isLoading = true;
-    loadError = null;
-    _notify();
-    try {
-      final contents = await storage.read();
-      if (contents == null) {
-        _posts = [];
-      } else {
-        final json = jsonDecode(contents) as Map<String, dynamic>;
-        if (json['version'] != 1) {
-          throw const FormatException('Unsupported saved-post version.');
-        }
-        final decoded = (json['posts'] as List)
-            .map(
-              (value) => CommunityPost.fromJson(value as Map<String, dynamic>),
-            )
-            .toList();
-        if (decoded.map((post) => post.id).toSet().length != decoded.length) {
-          throw const FormatException('Duplicate post IDs.');
-        }
-        decoded.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        _posts = decoded;
-      }
-      _loaded = true;
-    } catch (_) {
-      // Never overwrite unreadable existing data with an empty saved list.
-      _loaded = false;
-      loadError =
-          'Could not load your saved posts. Try again. '
-          'Your saved file has not been changed.';
-    } finally {
-      isLoading = false;
-      _notify();
-    }
-  });
-
-  Future<void> createPost({
+  Future<Post> create({
     required PostKind kind,
     required String body,
-    String? title,
+    String title = '',
+    String location = '',
     DateTime? eventDate,
-    String? location,
-    List<String>? photos,
-  }) => _mutate(() {
-    final cleanPhotos = (photos ?? [])
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty)
-        .toList();
-
-    if (kind == PostKind.photo) {
-      if (body.trim().isEmpty && cleanPhotos.isEmpty) {
-        throw const PostFailure(
-          'Add a photo or write something for your post.',
-        );
-      }
+    List<String> photos = const [],
+  }) async {
+    body = body.trim();
+    title = title.trim();
+    location = location.trim();
+    if (body.isEmpty) {
+      throw const PostFailure('Write something before posting.');
     }
-
-    final String cleanBody;
-    if (kind == PostKind.photo &&
-        cleanPhotos.isNotEmpty &&
-        body.trim().isEmpty) {
-      cleanBody = '';
-    } else {
-      final String emptyMsg = switch (kind) {
-        PostKind.text => 'Write something for your post.',
-        PostKind.photo => 'Write a caption for your post.',
-        PostKind.experience => 'Describe your experience.',
-        PostKind.eventRecap => 'Write what happened at the event.',
-      };
-      cleanBody = _text(body, emptyMsg, maxBodyLength);
-    }
-
-    final String? cleanTitle = switch (kind) {
-      PostKind.experience => _text(title ?? '', 'Add a title.', maxTitleLength),
-      PostKind.eventRecap => _text(
-        title ?? '',
-        'Add an event name.',
-        maxTitleLength,
-      ),
-      PostKind.text || PostKind.photo => null,
-    };
-
-    final String? cleanLocation;
-    if (location != null && location.trim().isNotEmpty) {
-      final loc = location.trim();
-      if (Characters(loc).length > maxLocationLength) {
-        throw const PostFailure('Location must be 100 characters or fewer.');
-      }
-      cleanLocation = loc;
-    } else {
-      cleanLocation = null;
-    }
-
-    DateTime? date;
-    if (kind == PostKind.eventRecap && eventDate != null) {
-      date = DateTime(eventDate.year, eventDate.month, eventDate.day);
-      final now = _clock();
-      if (date.isAfter(DateTime(now.year, now.month, now.day))) {
-        throw const PostFailure('An event recap cannot have a future date.');
-      }
-    }
-
-    return [
-      CommunityPost(
-        id: _newId(),
-        author: currentUser,
-        kind: kind,
-        body: cleanBody,
-        title: cleanTitle,
-        eventDate: date,
-        location: cleanLocation,
-        photos: cleanPhotos,
-        createdAt: _clock().toUtc(),
-      ),
-      ..._posts,
-    ];
-  });
-
-  /// Idempotent: repeating 'like' never creates duplicate likes for a user.
-  Future<void> setLiked(String postId, bool liked) => _mutate(() {
-    final post = _requirePost(postId);
-    final likes = {...post.likedUserIds};
-    if (liked) {
-      likes.add(currentUser.id);
-    } else {
-      likes.remove(currentUser.id);
-    }
-    return _replace(post.copyWith(likedUserIds: likes));
-  });
-
-  Future<void> addComment(String postId, String body) => _mutate(() {
-    final post = _requirePost(postId);
-    final cleanBody = _text(body, 'Write a comment first.', maxCommentLength);
-    return _replace(
-      post.copyWith(
-        comments: [
-          ...post.comments,
-          PostComment(
-            id: _newId(),
-            author: currentUser,
-            body: cleanBody,
-            createdAt: _clock().toUtc(),
-          ),
-        ],
-      ),
-    );
-  });
-
-  Future<void> _mutate(
-    List<CommunityPost> Function() change,
-  ) => _serial(() async {
-    if (!isReady) {
-      throw const PostFailure('Load your saved posts before making changes.');
-    }
-    if (currentUser.id.trim().isEmpty || currentUser.name.trim().isEmpty) {
-      throw const PostFailure('A user is required to post, like, or comment.');
-    }
-    final next = change();
-    isSaving = true;
-    _notify();
-    try {
-      await storage.write(
-        jsonEncode({
-          'version': 1,
-          'posts': next.map((post) => post.toJson()).toList(),
-        }),
+    if (kind != PostKind.text && title.isEmpty) {
+      throw PostFailure(
+        kind == PostKind.recap ? 'Enter the event name.' : 'Enter a title.',
       );
-      // Show the change only after the disk write succeeds.
+    }
+    if (body.length > 3000 || title.length > 100 || location.length > 120) {
+      throw const PostFailure(
+        'Please shorten your text to fit the field limit.',
+      );
+    }
+    if (photos.length > 5) throw const PostFailure('Choose up to 5 photos.');
+    if (kind == PostKind.text && photos.isNotEmpty) {
+      throw const PostFailure(
+        'Add photos to a personal experience or event recap.',
+      );
+    }
+    final now = DateTime.now();
+    final post = Post(
+      id: '${now.microsecondsSinceEpoch}_${Random().nextInt(1 << 30)}',
+      author: currentUser,
+      kind: kind,
+      body: body,
+      title: kind == PostKind.text ? '' : title,
+      createdAt: now,
+      photos: photos,
+      location: kind == PostKind.recap ? location : '',
+      eventDate: kind == PostKind.recap ? eventDate : null,
+    );
+    await _save([post, ..._posts]);
+    return post;
+  }
+
+  Future<void> toggleLike(String id) async {
+    if (_saving || _pendingLikes.contains(id)) {
+      throw const PostFailure('Please wait for the current save.');
+    }
+    _pendingLikes.add(id);
+    final previousPosts = List<Post>.from(_posts);
+    final post = byId(id);
+    final likes = {...post.likedBy};
+    if (!likes.add(currentUser.id)) likes.remove(currentUser.id);
+    final nextPost = post.withInteractions(likedBy: likes);
+    _posts = [
+      for (final p in _posts)
+        if (p.id == id) nextPost else p,
+    ];
+    notifyListeners();
+    try {
+      await store.write(_posts);
+    } catch (_) {
+      _posts = previousPosts;
+      notifyListeners();
+      throw const PostFailure(
+        'Could not save like. Check device storage and try again.',
+      );
+    } finally {
+      _pendingLikes.remove(id);
+      notifyListeners();
+    }
+  }
+
+  Future<void> addComment(String id, String text) async {
+    text = text.trim();
+    if (text.isEmpty) throw const PostFailure('Write a comment first.');
+    if (text.length > 1000) {
+      throw const PostFailure('Use 1,000 characters or fewer.');
+    }
+    if (_saving || _pendingLikes.isNotEmpty) {
+      throw const PostFailure('Please wait for the current save.');
+    }
+    _saving = true;
+    final previousPosts = List<Post>.from(_posts);
+    final post = byId(id);
+    final nextPost = post.withInteractions(
+      comments: [
+        ...post.comments,
+        PostComment(author: currentUser, text: text, createdAt: DateTime.now()),
+      ],
+    );
+    _posts = [
+      for (final p in _posts)
+        if (p.id == id) nextPost else p,
+    ];
+    notifyListeners();
+    try {
+      await store.write(_posts);
+    } catch (_) {
+      _posts = previousPosts;
+      notifyListeners();
+      throw const PostFailure(
+        'Could not save. Your draft is still here. Check device storage and try again.',
+      );
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+  }
+
+
+
+  Future<void> _save(List<Post> next) async {
+    if (_saving) throw const PostFailure('Please wait for the current save.');
+    _saving = true;
+    notifyListeners();
+    try {
+      await store.write(next);
       _posts = next;
     } catch (_) {
-      throw const PostFailure('Could not save your change. Please try again.');
+      throw const PostFailure(
+        'Could not save. Your draft is still here. Check device storage and try again.',
+      );
     } finally {
-      isSaving = false;
-      _notify();
+      _saving = false;
+      notifyListeners();
     }
-  });
+  }
+}
 
-  CommunityPost _requirePost(String id) =>
-      findPost(id) ??
-      (throw const PostFailure('This post is no longer available.'));
-
-  List<CommunityPost> _replace(CommunityPost changed) => [
-    for (final post in _posts)
-      if (post.id == changed.id) changed else post,
+List<Post> samplePosts() {
+  final now = DateTime.now();
+  return [
+    Post(
+      id: 'sample_birthday',
+      author: const PostAuthor(id: 'riya', name: 'Riya'),
+      kind: PostKind.experience,
+      title: 'A little surprise, a lovely evening',
+      body: 'We celebrated my friend’s birthday with a homemade cake and a few handwritten notes. The smallest things made the best memories.',
+      createdAt: now.subtract(const Duration(hours: 2)),
+      photos: ['assets/images/birthday.jpg'],
+      likedBy: {'aarav'},
+      comments: [
+        PostComment(
+          author: const PostAuthor(id: 'aarav', name: 'Aarav'),
+          text: 'That sounds like a beautiful evening!',
+          createdAt: now.subtract(const Duration(hours: 1)),
+        ),
+      ],
+    ),
+    Post(
+      id: 'sample_walk',
+      author: const PostAuthor(id: 'aarav', name: 'Aarav'),
+      kind: PostKind.recap,
+      title: 'Our weekend walk',
+      body: 'Fresh air, good company and a new trail. We took it slowly and stopped for tea on the way back.',
+      createdAt: now.subtract(const Duration(days: 1)),
+      eventDate: DateTime(now.year, now.month, now.day - 1),
+      location: 'Kathmandu',
+      photos: ['assets/images/walking.jpg'],
+    ),
   ];
-
-  // Queue writes to prevent overlapping comments and likes losing each other.
-  Future<T> _serial<T>(Future<T> Function() action) {
-    final result = (_tail ?? Future<void>.value()).then((_) => action());
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
-    return result;
-  }
-
-  static String _text(String value, String emptyMessage, int maxLength) {
-    final clean = value.trim();
-    if (clean.isEmpty) throw PostFailure(emptyMessage);
-    if (Characters(clean).length > maxLength) {
-      throw PostFailure('Use $maxLength characters or fewer.');
-    }
-    return clean;
-  }
-
-  static String _randomId() {
-    final random = Random.secure();
-    return base64UrlEncode(List.generate(16, (_) => random.nextInt(256)))
-        .replaceAll('=', '');
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
 }

@@ -1,65 +1,115 @@
-// Retain compatibility with the Flutter SDK used by the original project.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'features/posts/data/post_storage.dart';
-import 'features/posts/models/post.dart';
+import 'app.dart';
+import 'core/theme.dart';
+import 'features/posts/post.dart';
+import 'features/posts/post_store.dart';
+import 'features/posts/post_services.dart';
 import 'features/posts/posts_controller.dart';
-import 'features/posts/screens/posts_preview_page.dart';
-import 'features/posts/services/post_sharer.dart';
+import 'features/posts/post_widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const LifeLoopApp());
+  runApp(const _Bootstrap());
 }
 
-/// Runner for Aayush's Sprint 2 stories. Use the signed-in user when integrating.
-class LifeLoopApp extends StatefulWidget {
-  const LifeLoopApp({super.key, this.controller, this.sharer});
-  final PostsController? controller;
-  final PostSharer? sharer;
+/// A neutral local identity for testing, not an account or a Git author.
+const localTestUser = PostAuthor(id: 'local_user', name: 'You');
 
+class _Bootstrap extends StatefulWidget {
+  const _Bootstrap();
   @override
-  State<LifeLoopApp> createState() => _LifeLoopAppState();
+  State<_Bootstrap> createState() => _BootstrapState();
 }
 
-class _LifeLoopAppState extends State<LifeLoopApp> {
-  late final PostsController _controller =
-      widget.controller ??
-      PostsController(
-        storage: const AndroidPostStorage(),
-        currentUser: const PostAuthor(id: 'demo-aayush', name: 'Aayush'),
-      );
+class _BootstrapState extends State<_Bootstrap> {
+  PostsController? controller;
+  late Future<LifeLoopApp> loading = load();
+  Future<LifeLoopApp> load() async {
+    controller?.dispose();
+    final store = await FilePostStore.open(
+      currentUser: localTestUser,
+      importPreviousDemo: true,
+    );
+    final next = PostsController(store: store, currentUser: localTestUser);
+    controller = next;
+    await next.initialize(includeSamples: true);
+    final media = PostMedia(store.mediaDirectory);
+    var photos = <String>[];
+    String? recoveryError;
+    try {
+      photos = await media.recover();
+    } catch (error) {
+      recoveryError = postError(error);
+    }
+    return LifeLoopApp(
+      controller: next,
+      media: media,
+      sharing: PostSharing(media),
+      recoveredPhotos: photos,
+      recoveryError: recoveryError,
+    );
+  }
 
   @override
   void dispose() {
-    if (widget.controller == null) _controller.dispose();
+    controller?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'LifeLoop',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF146C63)),
-      scaffoldBackgroundColor: const Color(0xFFF7F9F8),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFFF7F9F8),
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        contentPadding: const EdgeInsets.all(16),
-      ),
-    ),
-    home: PostsPreviewPage(
-      controller: _controller,
-      sharer: widget.sharer ?? const AndroidPostSharer(),
-    ),
+  Widget build(BuildContext context) => FutureBuilder<LifeLoopApp>(
+    future: loading,
+    builder: (context, snapshot) {
+      if (snapshot.hasData) return snapshot.data!;
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: loopTheme(),
+        home: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: snapshot.hasError
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.folder_outlined,
+                            size: 46,
+                            color: LoopColors.green,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Your saved posts could not be opened.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Your files have been kept. Check device storage and try again.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 18),
+                          FilledButton(
+                            onPressed: () => setState(() => loading = load()),
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      )
+                    : const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LifeLoopBrand(),
+                          SizedBox(height: 24),
+                          CircularProgressIndicator(),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
   );
 }
