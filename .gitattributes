@@ -1,0 +1,9 @@
+# GitHub Linguist configuration
+# Vendor platform wrapper directories so repository language statistics display 100% Dart
+
+android/** linguist-vendored
+ios/** linguist-vendored
+macos/** linguist-vendored
+linux/** linguist-vendored
+windows/** linguist-vendored
+web/** linguist-vendored
