@@ -6,7 +6,7 @@ import '../models/post.dart';
 
 /// Reusable by the community feed owner. Visibility decisions belong to US19;
 /// pass canShare: false for posts that the user must not export.
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   const PostCard({
     super.key,
     required this.post,
@@ -27,9 +27,18 @@ class PostCard extends StatelessWidget {
   final bool canShare;
 
   @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  bool _joinedChallenge = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final liked = post.isLikedBy(currentUserId);
+    final post = widget.post;
+    final liked = post.isLikedBy(widget.currentUserId);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 0,
@@ -79,7 +88,9 @@ class PostCard extends StatelessWidget {
             const SizedBox(height: 14),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.secondaryContainer,
+                color: post.kind == PostKind.progressUpdate
+                    ? const Color(0xFFEAF6D8)
+                    : colors.secondaryContainer,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Padding(
@@ -89,7 +100,14 @@ class PostCard extends StatelessWidget {
                 ),
                 child: Text(
                   post.kind.label,
-                  style: TextStyle(color: colors.onSecondaryContainer),
+                  style: TextStyle(
+                    color: post.kind == PostKind.progressUpdate
+                        ? const Color(0xFF075D35)
+                        : colors.onSecondaryContainer,
+                    fontWeight: post.kind == PostKind.progressUpdate
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
                 ),
               ),
             ),
@@ -97,7 +115,49 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 14),
               Text(post.title!, style: Theme.of(context).textTheme.titleLarge),
             ],
-            if (post.eventDate != null || post.location != null) ...[
+            if (post.kind == PostKind.progressUpdate) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF6D8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x4D075D35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.flag_rounded, color: Color(0xFF075D35), size: 18),
+                        SizedBox(width: 6),
+                        Text(
+                          'Learning Challenge',
+                          style: TextStyle(
+                            color: Color(0xFF075D35),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (post.location != null && post.location!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Milestone: ${post.location}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            if (post.eventDate != null || (post.location != null && post.kind != PostKind.progressUpdate)) ...[
               const SizedBox(height: 8),
               if (post.eventDate != null)
                 Padding(
@@ -108,7 +168,7 @@ class PostCard extends StatelessWidget {
                         ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),
-              if (post.location != null)
+              if (post.location != null && post.kind != PostKind.progressUpdate)
                 Text(
                   'Location: ${post.location!}',
                   style: Theme.of(context).textTheme.bodyMedium
@@ -185,7 +245,7 @@ class PostCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const Divider(height: 24),
-            // Wrap supports narrow phones and larger accessibility text sizes.
+            // Actions
             Wrap(
               spacing: 4,
               runSpacing: 4,
@@ -194,23 +254,52 @@ class PostCard extends StatelessWidget {
                   toggled: liked,
                   child: TextButton.icon(
                     key: ValueKey('like-${post.id}'),
-                    onPressed: busy ? null : onLike,
+                    onPressed: widget.busy ? null : widget.onLike,
                     icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
                     label: Text(liked ? 'Liked' : 'Like'),
                   ),
                 ),
                 TextButton.icon(
                   key: ValueKey('comments-${post.id}'),
-                  onPressed: onComment,
+                  onPressed: widget.onComment,
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: const Text('Comment'),
                 ),
-                if (canShare)
+                if (widget.canShare)
                   TextButton.icon(
                     key: ValueKey('share-${post.id}'),
-                    onPressed: busy ? null : onShare,
+                    onPressed: widget.busy ? null : widget.onShare,
                     icon: const Icon(Icons.ios_share),
                     label: const Text('Share'),
+                  ),
+                if (post.kind == PostKind.progressUpdate)
+                  TextButton.icon(
+                    key: ValueKey('join-${post.id}'),
+                    onPressed: () {
+                      setState(() {
+                        _joinedChallenge = !_joinedChallenge;
+                      });
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            _joinedChallenge
+                                ? 'You joined "${post.title ?? 'Challenge'}"! Track your progress from Create.'
+                                : 'You left the challenge.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: Icon(
+                      _joinedChallenge ? Icons.check_circle : Icons.group_add_outlined,
+                      color: const Color(0xFF075D35),
+                    ),
+                    label: Text(
+                      _joinedChallenge ? 'Joined Challenge' : 'Join Challenge',
+                      style: const TextStyle(
+                        color: Color(0xFF075D35),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
               ],
             ),

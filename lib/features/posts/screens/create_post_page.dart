@@ -69,7 +69,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
         body: _body.text,
         title: _title.text,
         eventDate: _kind == PostKind.eventRecap ? _eventDate : null,
-        location: _kind == PostKind.eventRecap ? _location.text : null,
+        location: (_kind == PostKind.eventRecap || _kind == PostKind.progressUpdate) ? _location.text : null,
         photos: _photos,
       );
       if (!mounted) return;
@@ -139,7 +139,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   ),
                   const SizedBox(height: 24),
                   if (_kind == PostKind.experience ||
-                      _kind == PostKind.eventRecap) ...[
+                      _kind == PostKind.eventRecap ||
+                      _kind == PostKind.progressUpdate) ...[
                     TextFormField(
                       key: const Key('post-title'),
                       controller: _title,
@@ -147,34 +148,50 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       maxLength: PostsController.maxTitleLength,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        labelText: _kind == PostKind.experience
-                            ? 'Experience title'
-                            : 'Event name',
-                        hintText: _kind == PostKind.experience
-                            ? 'My first pottery class'
-                            : 'A birthday with friends',
+                        labelText: switch (_kind) {
+                          PostKind.experience => 'Experience title',
+                          PostKind.eventRecap => 'Event name',
+                          PostKind.progressUpdate => 'Challenge / Goal Title',
+                          _ => 'Title',
+                        },
+                        hintText: switch (_kind) {
+                          PostKind.experience => 'My first pottery class',
+                          PostKind.eventRecap => 'A birthday with friends',
+                          PostKind.progressUpdate => '30 Days of Flutter Learning',
+                          _ => 'Enter title',
+                        },
                       ),
                       validator: (text) => (text ?? '').trim().isEmpty
-                          ? (_kind == PostKind.experience
-                                ? 'Add a title.'
-                                : 'Add an event name.')
+                          ? (switch (_kind) {
+                                PostKind.experience => 'Add a title.',
+                                PostKind.eventRecap => 'Add an event name.',
+                                PostKind.progressUpdate => 'Add a challenge or goal title.',
+                                _ => 'Add a title.',
+                            })
                           : null,
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (_kind == PostKind.eventRecap) ...[
+                  if (_kind == PostKind.eventRecap ||
+                      _kind == PostKind.progressUpdate) ...[
                     TextFormField(
                       key: const Key('post-location'),
                       controller: _location,
                       enabled: !_saving,
                       maxLength: PostsController.maxLocationLength,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Location (optional)',
-                        hintText: 'e.g., Central Park, NY',
+                      decoration: InputDecoration(
+                        labelText: _kind == PostKind.progressUpdate
+                            ? 'Day / Milestone (optional)'
+                            : 'Location (optional)',
+                        hintText: _kind == PostKind.progressUpdate
+                            ? 'e.g., Day 12 - Custom Navigation'
+                            : 'e.g., Central Park, NY',
                       ),
                     ),
                     const SizedBox(height: 16),
+                  ],
+                  if (_kind == PostKind.eventRecap) ...[
                     Row(
                       children: [
                         Expanded(
@@ -221,6 +238,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                           'Write a caption (optional if photo added)',
                         PostKind.experience => 'Tell your story',
                         PostKind.eventRecap => 'What happened at the event?',
+                        PostKind.progressUpdate => 'Milestone / Daily progress update details',
                       },
                     ),
                     validator: (text) {
@@ -235,6 +253,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
                           PostKind.experience => 'Describe your experience.',
                           PostKind.eventRecap =>
                             'Write what happened at the event.',
+                          PostKind.progressUpdate =>
+                            'Describe your learning progress or milestone.',
                         };
                       }
                       return null;

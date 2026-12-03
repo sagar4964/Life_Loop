@@ -1,9 +1,10 @@
-/// Aayush's post types from US09 and US12.
+/// Aayush's post types from US09 and US12, plus Progress Updates.
 enum PostKind {
   text('Text post'),
   photo('Photo post'),
   experience('Personal experience'),
-  eventRecap('Event recap');
+  eventRecap('Event recap'),
+  progressUpdate('Learning progress');
 
   const PostKind(this.label);
   final String label;

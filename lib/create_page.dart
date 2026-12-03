@@ -19,7 +19,7 @@ class CreatePage extends StatefulWidget {
 class _CreatePageState extends State<CreatePage> {
   final _captionController = TextEditingController();
   bool _hasPhoto = false;
-  bool _isPhotoPost = true; // Default choice
+  int _selectedChoiceIndex = 0; // 0: Photo Post, 1: Text Post, 2: Progress Challenge
 
   final _postsController = PostsController(
     storage: const AndroidPostStorage(),
@@ -52,7 +52,7 @@ class _CreatePageState extends State<CreatePage> {
     });
   }
 
-  void _openTextPostComposer() {
+  void _openComposer(PostKind kind) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -61,7 +61,7 @@ class _CreatePageState extends State<CreatePage> {
     ).then((_) {
       if (mounted) {
         setState(() {
-          _isPhotoPost = true; // reset back to photo post view
+          _selectedChoiceIndex = 0; // reset back to photo post view
         });
       }
     });
@@ -137,43 +137,61 @@ class _CreatePageState extends State<CreatePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 10),
-              // Two clearly labeled choices at the top: Photo Post and Text Post
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Photo Post'),
-                    selected: _isPhotoPost,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() => _isPhotoPost = true);
-                      }
-                    },
-                    selectedColor: lime,
-                    backgroundColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: _isPhotoPost ? green : Colors.black87,
-                      fontWeight: _isPhotoPost ? FontWeight.bold : FontWeight.normal,
+              // Choices at top: Photo Post, Text Post, Progress Challenge
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Photo Post'),
+                      selected: _selectedChoiceIndex == 0,
+                      onSelected: (selected) {
+                        if (selected) setState(() => _selectedChoiceIndex = 0);
+                      },
+                      selectedColor: lime,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: _selectedChoiceIndex == 0 ? green : Colors.black87,
+                        fontWeight: _selectedChoiceIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  ChoiceChip(
-                    label: const Text('Text Post'),
-                    selected: !_isPhotoPost,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() => _isPhotoPost = false);
-                        _openTextPostComposer();
-                      }
-                    },
-                    selectedColor: lime,
-                    backgroundColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: !_isPhotoPost ? green : Colors.black87,
-                      fontWeight: !_isPhotoPost ? FontWeight.bold : FontWeight.normal,
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Text Post'),
+                      selected: _selectedChoiceIndex == 1,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _selectedChoiceIndex = 1);
+                          _openComposer(PostKind.text);
+                        }
+                      },
+                      selectedColor: lime,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: _selectedChoiceIndex == 1 ? green : Colors.black87,
+                        fontWeight: _selectedChoiceIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Progress Challenge'),
+                      selected: _selectedChoiceIndex == 2,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _selectedChoiceIndex = 2);
+                          _openComposer(PostKind.progressUpdate);
+                        }
+                      },
+                      selectedColor: lime,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: _selectedChoiceIndex == 2 ? green : Colors.black87,
+                        fontWeight: _selectedChoiceIndex == 2 ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               Center(

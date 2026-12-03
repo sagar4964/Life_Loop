@@ -113,6 +113,7 @@ class PostsController extends ChangeNotifier {
         PostKind.photo => 'Write a caption for your post.',
         PostKind.experience => 'Describe your experience.',
         PostKind.eventRecap => 'Write what happened at the event.',
+        PostKind.progressUpdate => 'Describe your learning progress or milestone.',
       };
       cleanBody = _text(body, emptyMsg, maxBodyLength);
     }
@@ -122,6 +123,11 @@ class PostsController extends ChangeNotifier {
       PostKind.eventRecap => _text(
         title ?? '',
         'Add an event name.',
+        maxTitleLength,
+      ),
+      PostKind.progressUpdate => _text(
+        title ?? '',
+        'Add a challenge or goal title.',
         maxTitleLength,
       ),
       PostKind.text || PostKind.photo => null,
