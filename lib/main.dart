@@ -1,11 +1,19 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 // LifeLoop Screens
 import 'view/authentication /forget_password_screen.dart';
 import 'view/profile/profile_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const LifeLoopApp());
 }
 
@@ -16,7 +24,6 @@ class LifeLoopApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-
       title: 'LifeLoop',
 
       // Application Theme

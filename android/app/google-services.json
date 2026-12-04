@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "317805598203",
+    "project_id": "lifeloop-8a6b6",
+    "storage_bucket": "lifeloop-8a6b6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:317805598203:android:5ea5657b0c9a7a4ccde75e",
+        "android_client_info": {
+          "package_name": "com.example.lifeloops"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsOsBi8PaQd4U9XyhEfeO5JhCSxsm5zsI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
