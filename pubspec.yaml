@@ -1,20 +1,25 @@
 name: life_loop
-description: LifeLoop Aayush Sprint 2 posts module for Pixel 7 testing.
+description: LifeLoop Aayush Sprint 3 posts and learning plans module.
 publish_to: none
 version: 1.1.0+3
+
 environment:
   sdk: '>=3.13.0 <4.0.0'
   flutter: '>=3.47.5'
+
 dependencies:
   flutter:
     sdk: flutter
+  cupertino_icons: ^1.0.8
   image_picker: ^1.2.0
   path_provider: ^2.1.5
   share_plus: ^13.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
 flutter:
   uses-material-design: true
   assets:

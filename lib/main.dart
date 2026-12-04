@@ -27,6 +27,7 @@ class _Bootstrap extends StatefulWidget {
 class _BootstrapState extends State<_Bootstrap> {
   PostsController? controller;
   late Future<LifeLoopApp> loading = load();
+
   Future<LifeLoopApp> load() async {
     controller?.dispose();
     final store = await FilePostStore.open(

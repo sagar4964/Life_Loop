@@ -99,9 +99,9 @@ class _LearningPlanEditorState extends State<LearningPlanEditor> {
     if (!formKey.currentState!.validate()) return;
     setState(() => working = true);
     try {
-      final controller = PostsScope.of(context).controller;
+      final scope = PostsScope.of(context);
       if (widget.isEditing) {
-        final updatedPlan = await controller.updatePlan(
+        await scope.controller.updatePlan(
           id: widget.existingPlan!.id,
           title: titleController.text,
           goal: goalController.text,
@@ -111,13 +111,12 @@ class _LearningPlanEditorState extends State<LearningPlanEditor> {
           Navigator.pop(context, true);
         }
       } else {
-        final savedPlan = await controller.createPlan(
+        final savedPlan = await scope.controller.createPlan(
           type: selectedType,
           title: titleController.text,
           goal: goalController.text,
           description: descriptionController.text,
         );
-        final scope = PostsScope.of(context);
         if (mounted) {
           Navigator.pop(context, true);
           Navigator.push(
