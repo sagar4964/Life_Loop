@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/theme.dart';
+import 'features/plans/plan_store.dart';
 import 'features/posts/post.dart';
-import 'features/posts/post_store.dart';
 import 'features/posts/post_services.dart';
-import 'features/posts/posts_controller.dart';
+import 'features/posts/post_store.dart';
 import 'features/posts/post_widgets.dart';
+import 'features/posts/posts_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +33,14 @@ class _BootstrapState extends State<_Bootstrap> {
       currentUser: localTestUser,
       importPreviousDemo: true,
     );
-    final next = PostsController(store: store, currentUser: localTestUser);
+    final planStore = await FilePlanStore.open(
+      currentUser: localTestUser,
+    );
+    final next = PostsController(
+      store: store,
+      planStore: planStore,
+      currentUser: localTestUser,
+    );
     controller = next;
     await next.initialize(includeSamples: true);
     final media = PostMedia(store.mediaDirectory);

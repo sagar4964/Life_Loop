@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../plans/plan.dart';
+import '../plans/plan_store.dart';
 import 'post.dart';
 import 'post_store.dart';
 
@@ -13,24 +15,185 @@ class PostFailure implements Exception {
 }
 
 class PostsController extends ChangeNotifier {
-  PostsController({required this.store, required this.currentUser});
+  PostsController({
+    required this.store,
+    required this.currentUser,
+    PlanStore? planStore,
+  }) : planStore = planStore ?? MemoryPlanStore();
+
   final PostStore store;
+  final PlanStore planStore;
   final PostAuthor currentUser;
+
   List<Post> _posts = [];
+  List<LearningPlan> _plans = [];
   bool _saving = false;
   final Set<String> _pendingLikes = {};
 
   bool get saving => _saving || _pendingLikes.isNotEmpty;
   bool isLiking(String id) => _pendingLikes.contains(id);
+
   List<Post> get posts => List.unmodifiable(_posts);
+  List<LearningPlan> get plans => List.unmodifiable(_plans);
+  List<LearningPlan> get personalPlans =>
+      List.unmodifiable(_plans.where((p) => p.isPersonal).toList());
+  List<LearningPlan> get groupPlans =>
+      List.unmodifiable(_plans.where((p) => p.isGroup).toList());
+
   Post byId(String id) => _posts.firstWhere((post) => post.id == id);
+  LearningPlan planById(String id) =>
+      _plans.firstWhere((plan) => plan.id == id);
 
   Future<void> initialize({bool includeSamples = false}) async {
     final saved = await store.read();
     _posts = saved ?? (includeSamples ? samplePosts() : []);
     _posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (saved == null) await store.write(_posts);
+
+    final savedPlans = await planStore.read();
+    _plans = savedPlans ?? [];
+    _plans.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (savedPlans == null) await planStore.write(_plans);
+
     notifyListeners();
+  }
+
+  Future<LearningPlan> createPlan({
+    required PlanType type,
+    required String title,
+    String goal = '',
+    String description = '',
+  }) async {
+    title = title.trim();
+    goal = goal.trim();
+    description = description.trim();
+
+    if (title.isEmpty) {
+      throw const PostFailure('Enter a title.');
+    }
+    if (title.length > 100) {
+      throw const PostFailure('Use 100 characters or fewer for the title.');
+    }
+    if (goal.isEmpty) {
+      throw const PostFailure('Enter a learning goal.');
+    }
+    if (goal.length > 200) {
+      throw const PostFailure(
+        'Use 200 characters or fewer for the learning goal.',
+      );
+    }
+    if (description.length > 1000) {
+      throw const PostFailure(
+        'Use 1,000 characters or fewer for the description.',
+      );
+    }
+    if (_saving || _pendingLikes.isNotEmpty) {
+      throw const PostFailure('Please wait for the current save.');
+    }
+
+    final now = DateTime.now();
+    final plan = LearningPlan(
+      id: '${now.microsecondsSinceEpoch}_${Random().nextInt(1 << 30)}',
+      title: title,
+      goal: goal,
+      description: description,
+      creator: currentUser,
+      createdAt: now,
+      type: type,
+      status: 'not_started',
+      tasks: const [],
+      members: type == PlanType.group ? [currentUser.id] : const [],
+    );
+
+    _saving = true;
+    notifyListeners();
+    try {
+      final nextPlans = [plan, ..._plans];
+      await planStore.write(nextPlans);
+      _plans = nextPlans;
+    } catch (_) {
+      throw const PostFailure(
+        'Could not save plan. Check device storage and try again.',
+      );
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+    return plan;
+  }
+
+  Future<LearningPlan> updatePlan({
+    required String id,
+    required String title,
+    required String goal,
+    String description = '',
+  }) async {
+    final index = _plans.indexWhere((p) => p.id == id);
+    if (index == -1) {
+      throw const PostFailure('This plan no longer exists.');
+    }
+    final existing = _plans[index];
+    if (existing.creator.id != currentUser.id) {
+      throw const PostFailure('You do not have permission to edit this plan.');
+    }
+
+    title = title.trim();
+    goal = goal.trim();
+    description = description.trim();
+
+    if (title.isEmpty) {
+      throw const PostFailure('Enter a title.');
+    }
+    if (title.length > 100) {
+      throw const PostFailure('Use 100 characters or fewer for the title.');
+    }
+    if (goal.isEmpty) {
+      throw const PostFailure('Enter a learning goal.');
+    }
+    if (goal.length > 200) {
+      throw const PostFailure(
+        'Use 200 characters or fewer for the learning goal.',
+      );
+    }
+    if (description.length > 1000) {
+      throw const PostFailure(
+        'Use 1,000 characters or fewer for the description.',
+      );
+    }
+
+    if (existing.title == title &&
+        existing.goal == goal &&
+        existing.description == description) {
+      return existing;
+    }
+
+    if (_saving || _pendingLikes.isNotEmpty) {
+      throw const PostFailure('Please wait for the current save.');
+    }
+
+    final updated = existing.copyWith(
+      title: title,
+      goal: goal,
+      description: description,
+      updatedAt: DateTime.now(),
+    );
+
+    _saving = true;
+    notifyListeners();
+    try {
+      final nextPlans = List<LearningPlan>.from(_plans);
+      nextPlans[index] = updated;
+      await planStore.write(nextPlans);
+      _plans = nextPlans;
+    } catch (_) {
+      throw const PostFailure(
+        'Could not save plan. Check device storage and try again.',
+      );
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+    return updated;
   }
 
   Future<Post> create({
@@ -144,8 +307,6 @@ class PostsController extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-
 
   Future<void> _save(List<Post> next) async {
     if (_saving) throw const PostFailure('Please wait for the current save.');
