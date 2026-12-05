@@ -1,4 +1,3 @@
-
 class UserModel {
   final String uid;
   final String fullName;
@@ -6,6 +5,7 @@ class UserModel {
   final String phoneNumber;
   final String bio;
   final String address;
+  final String? profileImageUrl;
 
   UserModel({
     required this.uid,
@@ -14,9 +14,9 @@ class UserModel {
     this.phoneNumber = '',
     this.bio = '',
     this.address = '',
+    this.profileImageUrl,
   });
 
-  // Convert UserModel into a Map for Firestore
   Map<String, dynamic> toMap() {
     return {
       'uid': uid,
@@ -25,10 +25,10 @@ class UserModel {
       'phoneNumber': phoneNumber,
       'bio': bio,
       'address': address,
+      'profileImageUrl': profileImageUrl,
     };
   }
 
-  // Convert Firestore data into UserModel
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       uid: map['uid'] ?? '',
@@ -37,6 +37,7 @@ class UserModel {
       phoneNumber: map['phoneNumber'] ?? '',
       bio: map['bio'] ?? '',
       address: map['address'] ?? '',
+      profileImageUrl: map['profileImageUrl'],
     );
   }
 }
