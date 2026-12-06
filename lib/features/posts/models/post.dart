@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// Aayush's post types from US09 and US12, plus Progress Updates.
 enum PostKind {
   text('Text post'),
@@ -8,6 +10,18 @@ enum PostKind {
 
   const PostKind(this.label);
   final String label;
+}
+
+/// Post visibility choices for privacy control.
+enum PostVisibility {
+  public('Public', 'Everyone can view this post', Icons.public),
+  followers('Followers only', 'Only your followers can view', Icons.people_outline),
+  challengeMembers('Challenge members', 'Only people who joined the challenge', Icons.group_outlined);
+
+  const PostVisibility(this.label, this.description, this.icon);
+  final String label;
+  final String description;
+  final IconData icon;
 }
 
 class PostAuthor {
@@ -57,6 +71,7 @@ class CommunityPost {
     this.title,
     this.eventDate,
     this.location,
+    this.visibility = PostVisibility.public,
     List<String> photos = const [],
     Set<String> likedUserIds = const {},
     List<PostComment> comments = const [],
@@ -72,6 +87,7 @@ class CommunityPost {
   // A calendar date, without a time zone. Do not convert this to UTC.
   final DateTime? eventDate;
   final String? location;
+  final PostVisibility visibility;
   final List<String> photos;
   final DateTime createdAt;
   final Set<String> likedUserIds;
@@ -82,6 +98,7 @@ class CommunityPost {
   CommunityPost copyWith({
     Set<String>? likedUserIds,
     List<PostComment>? comments,
+    PostVisibility? visibility,
   }) => CommunityPost(
     id: id,
     author: author,
@@ -90,6 +107,7 @@ class CommunityPost {
     title: title,
     eventDate: eventDate,
     location: location,
+    visibility: visibility ?? this.visibility,
     photos: photos,
     createdAt: createdAt,
     likedUserIds: likedUserIds ?? this.likedUserIds,
@@ -104,6 +122,7 @@ class CommunityPost {
     'title': title,
     'eventDate': eventDate == null ? null : calendarDate(eventDate!),
     'location': location,
+    'visibility': visibility.name,
     'photos': photos,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'likedUserIds': likedUserIds.toList(),
@@ -116,6 +135,13 @@ class CommunityPost {
       parsedKind = PostKind.values.byName(json['kind'] as String);
     } catch (_) {
       parsedKind = PostKind.text;
+    }
+
+    PostVisibility parsedVisibility;
+    try {
+      parsedVisibility = PostVisibility.values.byName(json['visibility'] as String);
+    } catch (_) {
+      parsedVisibility = PostVisibility.public;
     }
 
     final rawPhotos = json['photos'] ?? json['photoUrls'] ?? json['imageUrls'];
@@ -133,6 +159,7 @@ class CommunityPost {
           ? null
           : DateTime.tryParse(json['eventDate'] as String),
       location: json['location'] as String?,
+      visibility: parsedVisibility,
       photos: photosList,
       createdAt: DateTime.parse(json['createdAt'] as String),
       likedUserIds: Set<String>.from(json['likedUserIds'] as List? ?? []),

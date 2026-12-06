@@ -88,6 +88,7 @@ class PostsController extends ChangeNotifier {
     DateTime? eventDate,
     String? location,
     List<String>? photos,
+    PostVisibility visibility = PostVisibility.public,
   }) => _mutate(() {
     final cleanPhotos = (photos ?? [])
         .map((p) => p.trim())
@@ -162,6 +163,7 @@ class PostsController extends ChangeNotifier {
         title: cleanTitle,
         eventDate: date,
         location: cleanLocation,
+        visibility: visibility,
         photos: cleanPhotos,
         createdAt: _clock().toUtc(),
       ),

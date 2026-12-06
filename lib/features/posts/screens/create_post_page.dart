@@ -21,6 +21,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
   final _photoUrl = TextEditingController();
   final List<String> _photos = [];
   PostKind _kind = PostKind.text;
+  PostVisibility _visibility = PostVisibility.public;
   DateTime? _eventDate = DateUtils.dateOnly(DateTime.now());
   bool _saving = false;
   String? _error;
@@ -70,6 +71,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
         title: _title.text,
         eventDate: _kind == PostKind.eventRecap ? _eventDate : null,
         location: (_kind == PostKind.eventRecap || _kind == PostKind.progressUpdate) ? _location.text : null,
+        visibility: _visibility,
         photos: _photos,
       );
       if (!mounted) return;
@@ -119,6 +121,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   const SizedBox(height: 8),
                   Text('Posting as ${widget.controller.currentUser.name}'),
                   const SizedBox(height: 24),
+                  Text(
+                    'Post type',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -133,6 +140,30 @@ class _CreatePostPageState extends State<CreatePostPage> {
                               : (_) => setState(() {
                                   _kind = kind;
                                   _error = null;
+                                }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Who can view this post?',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final vis in PostVisibility.values)
+                        ChoiceChip(
+                          key: Key('chip-vis-${vis.name}'),
+                          avatar: Icon(vis.icon, size: 18),
+                          label: Text(vis.label),
+                          selected: _visibility == vis,
+                          onSelected: _saving
+                              ? null
+                              : (_) => setState(() {
+                                  _visibility = vis;
                                 }),
                         ),
                     ],

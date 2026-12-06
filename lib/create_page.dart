@@ -20,6 +20,7 @@ class _CreatePageState extends State<CreatePage> {
   final _captionController = TextEditingController();
   bool _hasPhoto = false;
   int _selectedChoiceIndex = 0; // 0: Photo Post, 1: Text Post, 2: Progress Challenge
+  PostVisibility _photoPostVisibility = PostVisibility.public;
 
   final _postsController = PostsController(
     storage: const AndroidPostStorage(),
@@ -44,7 +45,9 @@ class _CreatePageState extends State<CreatePage> {
     PostRepository.addPost(_captionController.text.trim());
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Photo post published to your history!')),
+      SnackBar(
+        content: Text('Photo post published (${_photoPostVisibility.label})!'),
+      ),
     );
     _captionController.clear();
     setState(() {
@@ -227,7 +230,40 @@ class _CreatePageState extends State<CreatePage> {
                   color: Colors.grey.shade600,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
+              // Visibility options directly on form
+              const Text(
+                'Who can view this post?',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: green),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: PostVisibility.values.map((vis) {
+                  final isSelected = _photoPostVisibility == vis;
+                  return ChoiceChip(
+                    avatar: Icon(
+                      vis.icon,
+                      size: 16,
+                      color: isSelected ? green : Colors.grey,
+                    ),
+                    label: Text(vis.label),
+                    selected: isSelected,
+                    onSelected: (val) {
+                      if (val) setState(() => _photoPostVisibility = vis);
+                    },
+                    selectedColor: lime,
+                    backgroundColor: Colors.white,
+                    labelStyle: TextStyle(
+                      color: isSelected ? green : Colors.black87,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontSize: 13,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
 
               // Photo Picker Box
               Container(

@@ -86,30 +86,61 @@ class _PostCardState extends State<PostCard> {
               ],
             ),
             const SizedBox(height: 14),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: post.kind == PostKind.progressUpdate
-                    ? const Color(0xFFEAF6D8)
-                    : colors.secondaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                child: Text(
-                  post.kind.label,
-                  style: TextStyle(
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
                     color: post.kind == PostKind.progressUpdate
-                        ? const Color(0xFF075D35)
-                        : colors.onSecondaryContainer,
-                    fontWeight: post.kind == PostKind.progressUpdate
-                        ? FontWeight.bold
-                        : FontWeight.normal,
+                        ? const Color(0xFFEAF6D8)
+                        : colors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Text(
+                      post.kind.label,
+                      style: TextStyle(
+                        color: post.kind == PostKind.progressUpdate
+                            ? const Color(0xFF075D35)
+                            : colors.onSecondaryContainer,
+                        fontWeight: post.kind == PostKind.progressUpdate
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(post.visibility.icon, size: 14, color: colors.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Text(
+                          post.visibility.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             if (post.title != null) ...[
               const SizedBox(height: 14),
