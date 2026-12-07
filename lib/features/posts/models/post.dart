@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Aayush's post types from US09 and US12, plus Progress Updates.
+/// Post kinds including Learning Plans.
 enum PostKind {
   text('Text post'),
   photo('Photo post'),
   experience('Personal experience'),
   eventRecap('Event recap'),
-  progressUpdate('Learning progress');
+  progressUpdate('Learning progress'),
+  learningPlan('Learning plan');
 
   const PostKind(this.label);
   final String label;
@@ -72,6 +73,8 @@ class CommunityPost {
     this.eventDate,
     this.location,
     this.visibility = PostVisibility.public,
+    this.isPrivatePlan = false,
+    this.sharedWithCount = 0,
     List<String> photos = const [],
     Set<String> likedUserIds = const {},
     List<PostComment> comments = const [],
@@ -88,6 +91,8 @@ class CommunityPost {
   final DateTime? eventDate;
   final String? location;
   final PostVisibility visibility;
+  final bool isPrivatePlan;
+  final int sharedWithCount;
   final List<String> photos;
   final DateTime createdAt;
   final Set<String> likedUserIds;
@@ -99,6 +104,8 @@ class CommunityPost {
     Set<String>? likedUserIds,
     List<PostComment>? comments,
     PostVisibility? visibility,
+    bool? isPrivatePlan,
+    int? sharedWithCount,
   }) => CommunityPost(
     id: id,
     author: author,
@@ -108,6 +115,8 @@ class CommunityPost {
     eventDate: eventDate,
     location: location,
     visibility: visibility ?? this.visibility,
+    isPrivatePlan: isPrivatePlan ?? this.isPrivatePlan,
+    sharedWithCount: sharedWithCount ?? this.sharedWithCount,
     photos: photos,
     createdAt: createdAt,
     likedUserIds: likedUserIds ?? this.likedUserIds,
@@ -123,6 +132,8 @@ class CommunityPost {
     'eventDate': eventDate == null ? null : calendarDate(eventDate!),
     'location': location,
     'visibility': visibility.name,
+    'isPrivatePlan': isPrivatePlan,
+    'sharedWithCount': sharedWithCount,
     'photos': photos,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'likedUserIds': likedUserIds.toList(),
@@ -160,6 +171,8 @@ class CommunityPost {
           : DateTime.tryParse(json['eventDate'] as String),
       location: json['location'] as String?,
       visibility: parsedVisibility,
+      isPrivatePlan: json['isPrivatePlan'] as bool? ?? false,
+      sharedWithCount: json['sharedWithCount'] as int? ?? 0,
       photos: photosList,
       createdAt: DateTime.parse(json['createdAt'] as String),
       likedUserIds: Set<String>.from(json['likedUserIds'] as List? ?? []),

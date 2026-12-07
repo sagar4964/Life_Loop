@@ -89,6 +89,8 @@ class PostsController extends ChangeNotifier {
     String? location,
     List<String>? photos,
     PostVisibility visibility = PostVisibility.public,
+    bool isPrivatePlan = false,
+    int sharedWithCount = 0,
   }) => _mutate(() {
     final cleanPhotos = (photos ?? [])
         .map((p) => p.trim())
@@ -115,6 +117,7 @@ class PostsController extends ChangeNotifier {
         PostKind.experience => 'Describe your experience.',
         PostKind.eventRecap => 'Write what happened at the event.',
         PostKind.progressUpdate => 'Describe your learning progress or milestone.',
+        PostKind.learningPlan => 'Describe your learning plan details, steps, or resources.',
       };
       cleanBody = _text(body, emptyMsg, maxBodyLength);
     }
@@ -129,6 +132,11 @@ class PostsController extends ChangeNotifier {
       PostKind.progressUpdate => _text(
         title ?? '',
         'Add a challenge or goal title.',
+        maxTitleLength,
+      ),
+      PostKind.learningPlan => _text(
+        title ?? '',
+        'Add a learning plan title.',
         maxTitleLength,
       ),
       PostKind.text || PostKind.photo => null,
@@ -164,6 +172,8 @@ class PostsController extends ChangeNotifier {
         eventDate: date,
         location: cleanLocation,
         visibility: visibility,
+        isPrivatePlan: isPrivatePlan,
+        sharedWithCount: sharedWithCount,
         photos: cleanPhotos,
         createdAt: _clock().toUtc(),
       ),

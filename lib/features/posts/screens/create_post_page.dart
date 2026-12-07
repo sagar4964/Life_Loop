@@ -19,9 +19,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
   final _body = TextEditingController();
   final _location = TextEditingController();
   final _photoUrl = TextEditingController();
+  final _sharedWithController = TextEditingController(text: '3');
   final List<String> _photos = [];
   PostKind _kind = PostKind.text;
   PostVisibility _visibility = PostVisibility.public;
+  bool _isPrivatePlan = false;
   DateTime? _eventDate = DateUtils.dateOnly(DateTime.now());
   bool _saving = false;
   String? _error;
@@ -32,6 +34,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     _body.dispose();
     _location.dispose();
     _photoUrl.dispose();
+    _sharedWithController.dispose();
     super.dispose();
   }
 
@@ -65,6 +68,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
       _error = null;
     });
     try {
+      final sharedCount = int.tryParse(_sharedWithController.text.trim()) ?? 0;
       await widget.controller.createPost(
         kind: _kind,
         body: _body.text,
@@ -72,10 +76,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
         eventDate: _kind == PostKind.eventRecap ? _eventDate : null,
         location: (_kind == PostKind.eventRecap || _kind == PostKind.progressUpdate) ? _location.text : null,
         visibility: _visibility,
+        isPrivatePlan: _kind == PostKind.learningPlan ? _isPrivatePlan : false,
+        sharedWithCount: _kind == PostKind.learningPlan && _isPrivatePlan ? sharedCount : 0,
         photos: _photos,
       );
       if (!mounted) return;
-      // Re-enable popping before navigating after a successful save.
       setState(() => _saving = false);
       Navigator.of(context).pop(true);
     } on PostFailure catch (error) {
@@ -145,33 +150,92 @@ class _CreatePostPageState extends State<CreatePostPage> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Who can view this post?',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final vis in PostVisibility.values)
-                        ChoiceChip(
-                          key: Key('chip-vis-${vis.name}'),
-                          avatar: Icon(vis.icon, size: 18),
-                          label: Text(vis.label),
-                          selected: _visibility == vis,
-                          onSelected: _saving
-                              ? null
-                              : (_) => setState(() {
-                                  _visibility = vis;
-                                }),
+                  if (_kind == PostKind.learningPlan) ...[
+                    Text(
+                      'Learning Plan Privacy',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            avatar: const Icon(Icons.public, size: 18),
+                            label: const Text('Public Plan'),
+                            selected: !_isPrivatePlan,
+                            onSelected: _saving
+                                ? null
+                                : (selected) {
+                                    if (selected) setState(() => _isPrivatePlan = false);
+                                  },
+                          ),
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            avatar: const Icon(Icons.lock_outline, size: 18),
+                            label: const Text('Private Plan'),
+                            selected: _isPrivatePlan,
+                            onSelected: _saving
+                                ? null
+                                : (selected) {
+                                    if (selected) setState(() => _isPrivatePlan = true);
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_isPrivatePlan) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const Key('shared-with-count'),
+                        controller: _sharedWithController,
+                        enabled: !_saving,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Shared with (number of people)',
+                          hintText: 'e.g. 3',
+                          prefixIcon: Icon(Icons.people_outline),
+                        ),
+                        validator: (text) {
+                          if ((text ?? '').trim().isEmpty) return 'Enter number of people';
+                          final val = int.tryParse(text!.trim());
+                          if (val == null || val < 1) return 'Enter a valid number (1 or more)';
+                          return null;
+                        },
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+                  ] else ...[
+                    Text(
+                      'Who can view this post?',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final vis in PostVisibility.values)
+                          ChoiceChip(
+                            key: Key('chip-vis-${vis.name}'),
+                            avatar: Icon(vis.icon, size: 18),
+                            label: Text(vis.label),
+                            selected: _visibility == vis,
+                            onSelected: _saving
+                                ? null
+                                : (_) => setState(() {
+                                    _visibility = vis;
+                                  }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                   if (_kind == PostKind.experience ||
                       _kind == PostKind.eventRecap ||
-                      _kind == PostKind.progressUpdate) ...[
+                      _kind == PostKind.progressUpdate ||
+                      _kind == PostKind.learningPlan) ...[
                     TextFormField(
                       key: const Key('post-title'),
                       controller: _title,
@@ -183,12 +247,14 @@ class _CreatePostPageState extends State<CreatePostPage> {
                           PostKind.experience => 'Experience title',
                           PostKind.eventRecap => 'Event name',
                           PostKind.progressUpdate => 'Challenge / Goal Title',
+                          PostKind.learningPlan => 'Learning Plan Title',
                           _ => 'Title',
                         },
                         hintText: switch (_kind) {
                           PostKind.experience => 'My first pottery class',
                           PostKind.eventRecap => 'A birthday with friends',
                           PostKind.progressUpdate => '30 Days of Flutter Learning',
+                          PostKind.learningPlan => '3-Month Data Science Mastery',
                           _ => 'Enter title',
                         },
                       ),
@@ -197,6 +263,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                                 PostKind.experience => 'Add a title.',
                                 PostKind.eventRecap => 'Add an event name.',
                                 PostKind.progressUpdate => 'Add a challenge or goal title.',
+                                PostKind.learningPlan => 'Add a learning plan title.',
                                 _ => 'Add a title.',
                             })
                           : null,
@@ -270,6 +337,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         PostKind.experience => 'Tell your story',
                         PostKind.eventRecap => 'What happened at the event?',
                         PostKind.progressUpdate => 'Milestone / Daily progress update details',
+                        PostKind.learningPlan => 'Learning plan steps, goals, and resources',
                       },
                     ),
                     validator: (text) {
@@ -286,6 +354,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
                             'Write what happened at the event.',
                           PostKind.progressUpdate =>
                             'Describe your learning progress or milestone.',
+                          PostKind.learningPlan =>
+                            'Describe your learning plan details, steps, or resources.',
                         };
                       }
                       return null;

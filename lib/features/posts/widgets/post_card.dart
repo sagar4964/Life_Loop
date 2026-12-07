@@ -90,7 +90,7 @@ class _PostCardState extends State<PostCard> {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: post.kind == PostKind.progressUpdate
+                    color: (post.kind == PostKind.progressUpdate || post.kind == PostKind.learningPlan)
                         ? const Color(0xFFEAF6D8)
                         : colors.secondaryContainer,
                     borderRadius: BorderRadius.circular(8),
@@ -103,10 +103,10 @@ class _PostCardState extends State<PostCard> {
                     child: Text(
                       post.kind.label,
                       style: TextStyle(
-                        color: post.kind == PostKind.progressUpdate
+                        color: (post.kind == PostKind.progressUpdate || post.kind == PostKind.learningPlan)
                             ? const Color(0xFF075D35)
                             : colors.onSecondaryContainer,
-                        fontWeight: post.kind == PostKind.progressUpdate
+                        fontWeight: (post.kind == PostKind.progressUpdate || post.kind == PostKind.learningPlan)
                             ? FontWeight.bold
                             : FontWeight.normal,
                       ),
@@ -145,6 +145,42 @@ class _PostCardState extends State<PostCard> {
             if (post.title != null) ...[
               const SizedBox(height: 14),
               Text(post.title!, style: Theme.of(context).textTheme.titleLarge),
+            ],
+            if (post.kind == PostKind.learningPlan) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: post.isPrivatePlan ? const Color(0xFFFFF3E0) : const Color(0xFFEAF6D8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: post.isPrivatePlan ? const Color(0xFFE65100) : const Color(0x4D075D35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      post.isPrivatePlan ? Icons.lock_outline : Icons.public,
+                      color: post.isPrivatePlan ? const Color(0xFFE65100) : const Color(0xFF075D35),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        post.isPrivatePlan
+                            ? 'Private Learning Plan · Shared with ${post.sharedWithCount} ${post.sharedWithCount == 1 ? 'person' : 'people'}'
+                            : 'Public Learning Plan',
+                        style: TextStyle(
+                          color: post.isPrivatePlan ? const Color(0xFFE65100) : const Color(0xFF075D35),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
             if (post.kind == PostKind.progressUpdate) ...[
               const SizedBox(height: 12),
