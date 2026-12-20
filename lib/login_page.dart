@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'register_page.dart';
+import 'view/authentication/forget_password_screen.dart';
 import 'profile_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -175,11 +176,8 @@ class _LoginPageState extends State<LoginPage> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                'Password reset link sent to your email.'),
-                          ),
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const ForgotPasswordScreen()),
                         );
                       },
                       child: const Text(

@@ -82,7 +82,7 @@ class _PostsPreviewPageState extends State<PostsPreviewPage> {
     builder: (context, _) {
       final controller = widget.controller;
       return Scaffold(
-        appBar: AppBar(title: const Text('LifeLoop Feed')),
+        appBar: AppBar(title: const Text('Challenge feed')),
         floatingActionButton: controller.isReady
             ? FloatingActionButton.extended(
                 key: const Key('new-post'),
@@ -191,6 +191,7 @@ class _PostsPreviewPageState extends State<PostsPreviewPage> {
                           currentUserId: controller.currentUser.id,
                           busy: controller.isSaving || _sharing,
                           onLike: () => _like(post),
+                          canShare: !post.isPrivatePlan && post.visibility == PostVisibility.public,
                           onShare: () => _share(post),
                           onComment: () {
                             // A previous save notice must not cover the reply button.

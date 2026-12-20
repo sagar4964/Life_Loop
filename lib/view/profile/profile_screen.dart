@@ -5,11 +5,11 @@ import '../../edit_profile_screen.dart';
 import '../../post_history_page.dart';
 import '../../login_page.dart';
 import '../../create_page.dart';
-import '../../features/posts/screens/posts_preview_page.dart';
-import '../../features/posts/posts_controller.dart';
-import '../../features/posts/data/post_storage.dart';
-import '../../features/posts/services/post_sharer.dart';
-import '../../features/posts/models/post.dart';
+import '../../features/challenges/screens/posts_preview_page.dart';
+import '../../features/challenges/posts_controller.dart';
+import '../../features/challenges/data/post_storage.dart';
+import '../../features/challenges/services/post_sharer.dart';
+import '../../features/challenges/models/post.dart';
 import '../../features/learning_plans/screens/draft_plans_screen.dart';
 import '../../features/learning_plans/screens/create_learning_plan_screen.dart';
 import '../../models/post_model.dart';
@@ -23,7 +23,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String name = "Ananya Sharma";
+  String name = "You";
   String bio = "Learning, planning and sharing little wins.";
 
   File? profileImage;
@@ -370,7 +370,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 builder: (context) => PostsPreviewPage(
                   controller: PostsController(
                     storage: const AndroidPostStorage(),
-                    currentUser: const PostAuthor(id: 'u1', name: 'Ananya Sharma'),
+                    currentUser: const PostAuthor(id: 'local_user', name: 'You'),
                   ),
                   sharer: const AndroidPostSharer(),
                 ),

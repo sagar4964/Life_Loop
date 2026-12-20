@@ -1,4 +1,4 @@
-package com.example.life_loop
+package com.lifeloop.pixel7demo
 
 import android.app.Activity
 import android.content.ActivityNotFoundException

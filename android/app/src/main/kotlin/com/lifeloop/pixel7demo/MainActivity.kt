@@ -1,4 +1,4 @@
-package com.example.life_loop
+package com.lifeloop.pixel7demo
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

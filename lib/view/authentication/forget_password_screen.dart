@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import '../../repository/user_repo_impl.dart';
+import '../../viewmodel/user_view_model.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -22,16 +24,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void resetPassword() {
-    if (formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Password reset request submitted successfully.",
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
+  bool sending = false;
+
+  Future<void> resetPassword() async {
+    if (sending || !formKey.currentState!.validate()) return;
+    setState(() => sending = true);
+    UserViewModel? model;
+    var message = 'Password recovery is unavailable. Please try again later.';
+    try {
+      model = UserViewModel(userRepo: UserRepoImpl());
+      await model.recoverPassword(emailController.text);
+      message = model.successMessage ?? model.errorMessage ?? message;
+    } catch (_) {
+      // The local preview can run without a configured Firebase app.
+    } finally {
+      model?.dispose();
+      if (mounted) {
+        setState(() => sending = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
     }
   }
 
@@ -46,7 +57,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         iconTheme: IconThemeData(color: primaryGreen),
       ),
 
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(25),
 
         child: Form(
@@ -150,7 +161,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
 
-                  onPressed: resetPassword,
+                  onPressed: sending ? null : resetPassword,
 
                   child: const Text(
                     "Send Reset Link",

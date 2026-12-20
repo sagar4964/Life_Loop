@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lifeloops/features/posts/data/post_storage.dart';
-import 'package:lifeloops/features/posts/models/post.dart';
-import 'package:lifeloops/features/posts/services/post_sharer.dart';
+import 'package:life_loop/features/challenges/data/post_storage.dart';
+import 'package:life_loop/features/challenges/models/post.dart';
+import 'package:life_loop/features/challenges/services/post_sharer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

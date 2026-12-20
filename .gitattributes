@@ -1,3 +1,15 @@
+* text=auto
+*.dart text eol=lf
+*.yaml text eol=lf
+*.kts text eol=lf
+*.kt text eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.jar binary
+gradlew text eol=lf
+*.bat text eol=crlf
+
 # GitHub Linguist Overrides
 # Vendor all non-Dart platform code so repository language statistics display 100% Dart
 

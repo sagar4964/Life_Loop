@@ -6,7 +6,8 @@ import '../models/post.dart';
 import '../posts_controller.dart';
 
 class CreatePostPage extends StatefulWidget {
-  const CreatePostPage({super.key, required this.controller});
+  const CreatePostPage({super.key, required this.controller, this.initialKind = PostKind.text});
+  final PostKind initialKind;
   final PostsController controller;
 
   @override
@@ -21,7 +22,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
   final _photoUrl = TextEditingController();
   final _sharedWithController = TextEditingController(text: '3');
   final List<String> _photos = [];
-  PostKind _kind = PostKind.text;
+  late PostKind _kind = widget.initialKind;
   PostVisibility _visibility = PostVisibility.public;
   bool _isPrivatePlan = false;
   DateTime? _eventDate = DateUtils.dateOnly(DateTime.now());

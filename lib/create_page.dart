@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'view/profile/profile_screen.dart';
-import 'features/posts/screens/posts_preview_page.dart';
-import 'features/posts/screens/create_post_page.dart';
-import 'features/posts/posts_controller.dart';
-import 'features/posts/data/post_storage.dart';
-import 'features/posts/services/post_sharer.dart';
-import 'features/posts/models/post.dart';
+import 'features/challenges/screens/posts_preview_page.dart';
+import 'features/challenges/screens/create_post_page.dart';
+import 'features/challenges/posts_controller.dart';
+import 'features/challenges/data/post_storage.dart';
+import 'features/challenges/services/post_sharer.dart';
+import 'features/challenges/models/post.dart';
 import 'features/learning_plans/screens/create_learning_plan_screen.dart';
 import 'features/learning_plans/screens/draft_plans_screen.dart';
 import 'models/post_model.dart';
@@ -26,7 +26,7 @@ class _CreatePageState extends State<CreatePage> {
 
   final _postsController = PostsController(
     storage: const AndroidPostStorage(),
-    currentUser: const PostAuthor(id: 'u1', name: 'Ananya Sharma'),
+    currentUser: const PostAuthor(id: 'local_user', name: 'You'),
   );
 
   @override
@@ -57,11 +57,19 @@ class _CreatePageState extends State<CreatePage> {
     });
   }
 
-  void _openComposer(PostKind kind) {
+  Future<void> _openComposer(PostKind kind) async {
+    await _postsController.load();
+    if (!mounted) return;
+    if (!_postsController.isReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_postsController.loadError ?? 'Could not load posts.')),
+      );
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CreatePostPage(controller: _postsController),
+        builder: (_) => CreatePostPage(controller: _postsController, initialKind: kind),
       ),
     ).then((_) {
       if (mounted) {
@@ -407,7 +415,7 @@ class _CreatePageState extends State<CreatePage> {
                 builder: (context) => PostsPreviewPage(
                   controller: PostsController(
                     storage: const AndroidPostStorage(),
-                    currentUser: const PostAuthor(id: 'u1', name: 'Ananya Sharma'),
+                    currentUser: const PostAuthor(id: 'local_user', name: 'You'),
                   ),
                   sharer: const AndroidPostSharer(),
                 ),

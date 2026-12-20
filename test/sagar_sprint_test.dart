@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lifeloops/models/learning_plan.dart';
+import 'package:life_loop/models/learning_plan.dart';
 
 void main() {
   group('Sagar Baraily Sprint Tasks (Sprint 3, 4 & 5)', () {
