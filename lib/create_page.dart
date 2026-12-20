@@ -6,6 +6,8 @@ import 'features/posts/posts_controller.dart';
 import 'features/posts/data/post_storage.dart';
 import 'features/posts/services/post_sharer.dart';
 import 'features/posts/models/post.dart';
+import 'features/learning_plans/screens/create_learning_plan_screen.dart';
+import 'features/learning_plans/screens/draft_plans_screen.dart';
 import 'models/post_model.dart';
 import 'login_page.dart';
 
@@ -19,7 +21,7 @@ class CreatePage extends StatefulWidget {
 class _CreatePageState extends State<CreatePage> {
   final _captionController = TextEditingController();
   bool _hasPhoto = false;
-  int _selectedChoiceIndex = 0; // 0: Photo Post, 1: Text Post, 2: Progress Challenge
+  int _selectedChoiceIndex = 0; // 0: Photo Post, 1: Text Post, 2: Progress Challenge, 3: Learning Plan
   PostVisibility _photoPostVisibility = PostVisibility.public;
 
   final _postsController = PostsController(
@@ -70,6 +72,21 @@ class _CreatePageState extends State<CreatePage> {
     });
   }
 
+  void _openLearningPlanCreator() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateLearningPlanScreen(),
+      ),
+    ).then((_) {
+      if (mounted) {
+        setState(() {
+          _selectedChoiceIndex = 0;
+        });
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     const green = Color(0xFF1B5E20);
@@ -102,6 +119,16 @@ class _CreatePageState extends State<CreatePage> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.drafts_outlined, color: green),
+            tooltip: 'Draft Plans',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DraftPlansScreen()),
+              );
+            },
+          ),
           TextButton.icon(
             onPressed: () {
               Navigator.push(
@@ -140,7 +167,7 @@ class _CreatePageState extends State<CreatePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 10),
-              // Choices at top: Photo Post, Text Post, Progress Challenge
+              // Choices at top: Photo Post, Text Post, Progress Challenge, Learning Plan
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -191,6 +218,23 @@ class _CreatePageState extends State<CreatePage> {
                       labelStyle: TextStyle(
                         color: _selectedChoiceIndex == 2 ? green : Colors.black87,
                         fontWeight: _selectedChoiceIndex == 2 ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Learning Plan'),
+                      selected: _selectedChoiceIndex == 3,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _selectedChoiceIndex = 3);
+                          _openLearningPlanCreator();
+                        }
+                      },
+                      selectedColor: lime,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: _selectedChoiceIndex == 3 ? green : Colors.black87,
+                        fontWeight: _selectedChoiceIndex == 3 ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -394,7 +438,6 @@ class _CreatePageState extends State<CreatePage> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
             label: 'Profile',
           ),
         ],

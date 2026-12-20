@@ -10,7 +10,10 @@ import '../../features/posts/posts_controller.dart';
 import '../../features/posts/data/post_storage.dart';
 import '../../features/posts/services/post_sharer.dart';
 import '../../features/posts/models/post.dart';
+import '../../features/learning_plans/screens/draft_plans_screen.dart';
+import '../../features/learning_plans/screens/create_learning_plan_screen.dart';
 import '../../models/post_model.dart';
+import '../../models/learning_plan.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -102,6 +105,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final postCount = PostRepository.posts.length;
+    final draftCount = LearningPlanRepository.draftPlans.length;
+    final planCount = LearningPlanRepository.publishedPlans.length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFFEFC),
@@ -125,6 +130,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
 
         actions: [
+          IconButton(
+            icon: const Icon(Icons.drafts_outlined),
+            color: primaryGreen,
+            tooltip: 'Draft Plans',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DraftPlansScreen()),
+              ).then((_) => setState(() {}));
+            },
+          ),
           TextButton.icon(
             onPressed: () {
               Navigator.push(
@@ -217,12 +233,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 25),
 
-            // Profile statistics (Real and dynamic based on posts, starting at 0)
+            // Profile statistics
             Row(
               children: [
                 buildStat("$postCount", "Posts"),
-                buildStat("0", "Events"),
-                buildStat("0", "Completed"),
+                buildStat("$planCount", "Plans"),
+                buildStat("$draftCount", "Drafts"),
               ],
             ),
 
@@ -233,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 buildAction(
                   Icons.edit_note,
-                  "Share update",
+                  "Create post",
                   lightGreen,
                   () {
                     Navigator.pushReplacement(
@@ -243,24 +259,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   },
                 ),
                 buildAction(
-                  Icons.calendar_today,
-                  "Create event",
-                  lightGreen,
-                  () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CreatePage()),
-                    );
-                  },
-                ),
-                buildAction(
-                  Icons.photo_library_outlined,
-                  "Post History",
+                  Icons.menu_book_rounded,
+                  "Learning Plan",
                   lightGreen,
                   () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const PostHistoryPage()),
+                      MaterialPageRoute(
+                          builder: (_) => const CreateLearningPlanScreen()),
+                    ).then((_) => setState(() {}));
+                  },
+                ),
+                buildAction(
+                  Icons.drafts_outlined,
+                  "Saved Drafts",
+                  lightGreen,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const DraftPlansScreen()),
                     ).then((_) => setState(() {}));
                   },
                 ),
@@ -324,6 +342,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const PostHistoryPage()),
+              ).then((_) => setState(() {}));
+            }),
+            buildMenuItem(Icons.drafts_outlined, "Saved Draft Plans ($draftCount)", () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DraftPlansScreen()),
               ).then((_) => setState(() {}));
             }),
             buildMenuItem(Icons.edit, "Edit Profile", openEditProfile),
